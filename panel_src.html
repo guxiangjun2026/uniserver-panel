@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>通用服务器面板</title>
+<style>
+:root{
+  --bg:#0f172a; --card:#1e293b; --card2:#243449; --bar:#1e3a8a; --ink:#e2e8f0; --sub:#94a3b8;
+  --line:#334155; --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444; --accent:#3b82f6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px}
+button,input,textarea,select{font-family:inherit;font-size:inherit}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:12px 14px;
+  background:linear-gradient(135deg,#1e3a8a,#0c4a6e);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.topbar .logo{font-weight:700;font-size:16px;flex:1}
+.topbar button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:8px;padding:7px 11px;cursor:pointer}
+.page{display:none;padding:12px 12px 78px}
+.page.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:11px}
+.card h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:7px}
+.muted{color:var(--sub)}
+.big{font-size:30px;font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px}
+.stat .lbl{color:var(--sub);font-size:12px;margin-bottom:5px}
+.bar{height:7px;background:#0b1220;border-radius:5px;overflow:hidden;margin-top:8px}
+.bar > i{display:block;height:100%;border-radius:5px;transition:width .4s}
+.btn{border:0;border-radius:9px;padding:9px 13px;cursor:pointer;background:var(--accent);color:#fff}
+.btn:active{opacity:.8}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.g{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)} .btn.dg{background:var(--danger)} .btn.wn{background:var(--warn)}
+.rowitem{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:10px;padding:10px;margin-bottom:7px}
+.dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.dot.on{background:var(--ok)} .dot.off{background:var(--sub)}
+.rowitem .nm{flex:1;font-weight:600;word-break:break-all}
+.tag{font-size:11px;padding:2px 7px;border-radius:6px;background:#0b1220;color:var(--sub)}
+input.f,textarea.f,select.f{width:100%;background:#0b1220;color:var(--ink);border:1px solid var(--line);
+  border-radius:9px;padding:10px 11px;margin:5px 0}
+textarea.f{min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;resize:vertical}
+.term{background:#020617;color:#4ade80;border-radius:10px;padding:12px;height:320px;overflow:auto;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all}
+.term-in{display:flex;gap:7px;margin-top:8px}
+.term-in input{flex:1;background:#020617;color:#4ade80;border:1px solid var(--line);border-radius:8px;padding:10px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;min-width:0}
+.frow{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:10px;margin-bottom:7px}
+.frow .fn{flex:1;min-width:0;word-break:break-all;cursor:pointer}
+.frow .fm{color:var(--sub);font-size:11px}
+.ops{display:flex;gap:5px;flex-wrap:wrap}
+.mini{border:0;background:#0b1220;color:var(--ink);border-radius:7px;padding:6px 9px;font-size:12px;cursor:pointer}
+.mini:active{opacity:.7}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:40;display:flex;background:#0b1220;border-top:1px solid var(--line);
+  padding:6px 4px env(safe-area-inset-bottom)}
+.nav button{flex:1;background:none;border:0;color:var(--sub);display:flex;flex-direction:column;align-items:center;
+  gap:2px;padding:5px 0;cursor:pointer;font-size:11px}
+.nav button.on{color:var(--accent)}
+.nav button .ic{font-size:19px}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.mask.on{display:flex}
+.panel{background:var(--card);border-radius:15px;width:100%;max-width:520px;padding:18px;max-height:88vh;overflow:auto;border:1px solid var(--line)}
+.panel h3{margin:0 0 12px}
+.panel .btns{display:flex;gap:9px;margin-top:14px}
+.panel .btns button{flex:1}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#1e293b;color:#fff;
+  border:1px solid var(--line);padding:10px 16px;border-radius:9px;z-index:99;font-size:13px;opacity:0;
+  pointer-events:none;transition:.25s;max-width:86%;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(-6px)}
+.editbox{position:fixed;inset:0;background:var(--card);z-index:70;display:none;flex-direction:column}
+.editbox .hd{display:flex;align-items:center;gap:9px;padding:12px;background:var(--bar);color:#fff}
+.editbox .hd .t{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editbox textarea{flex:1;border:0;background:#0b1220;color:#e2e8f0;padding:13px;resize:none;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;outline:none;line-height:1.5}
+.hint{color:var(--sub);font-size:12px;line-height:1.6}
+a{color:var(--accent)}
+code{background:#0b1220;color:#4ade80;padding:2px 6px;border-radius:5px;font-size:12px;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">🖥 通用服务器面板</div>
+  <button onclick="openSettings()">⚙ 设置</button>
+</div>
+
+<!-- 系统状态 -->
+<div class="page on" id="pg-status">
+  <div class="grid2" id="statGrid">
+    <div class="stat"><div class="lbl">CPU 使用率</div><div class="big" id="sCpu">–</div><div class="bar"><i id="bCpu" style="background:var(--accent)"></i></div></div>
+    <div class="stat"><div class="lbl">内存</div><div class="big" id="sMem">–</div><div class="bar"><i id="bMem" style="background:var(--warn)"></i></div></div>
+    <div class="stat"><div class="lbl">磁盘</div><div class="big" id="sDisk">–</div><div class="bar"><i id="bDisk" style="background:var(--ok)"></i></div></div>
+    <div class="stat"><div class="lbl">负载</div><div class="big" id="sLoad">–</div><div class="bar"><i id="bLoad" style="background:#a78bfa"></i></div></div>
+  </div>
+  <div class="card" style="margin-top:11px">
+    <h3>📊 服务器信息</h3>
+    <div class="hint" id="srvInfo">加载中…</div>
+    <button class="btn g sm" style="margin-top:10px" onclick="loadStatus()">🔄 刷新状态</button>
+  </div>
+</div>
+
+<!-- 服务管理 -->
+<div class="page" id="pg-service">
+  <div class="card"><h3>⚙ 系统服务 <button class="btn g sm" style="margin-left:auto" onclick="loadServices()">🔄</button></h3>
+    <div id="svcList" class="muted">加载中…</div>
+  </div>
+</div>
+
+<!-- 文件管理 -->
+<div class="page" id="pg-file">
+  <div class="card" style="padding:10px">
+    <div id="crumbs" style="font-size:13px;color:var(--sub);margin-bottom:8px;word-break:break-all"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn g sm" onclick="fGoUp()">⬆ 上级</button>
+      <button class="btn g sm" onclick="fMkdir()">＋ 文件夹</button>
+      <button class="btn g sm" onclick="document.getElementById('fUpload').click()">⬆ 上传</button>
+      <button class="btn g sm" onclick="fSelAll()">☑ 全选</button>
+      <button class="btn g sm" onclick="fCopySel()">⧉ 复制选中</button>
+      <button class="btn g sm" onclick="fZip()">🗜 压缩</button>
+      <button class="btn g sm" id="fPasteBtn" style="display:none" onclick="fPaste()">📋 粘贴</button>
+      <button class="btn g sm" onclick="loadFiles()">🔄</button>
+      <input type="file" id="fUpload" multiple style="display:none" onchange="fUploadFiles(this.files)">
+    </div>
+  </div>
+  <div class="card" id="fClip" style="display:none;padding:10px;font-size:12px;color:var(--accent)">
+    <span id="fClipTxt" style="flex:1"></span>
+    <button class="btn g sm" onclick="fClearClip()">清空</button>
+  </div>
+  <div id="fList"></div>
+</div>
+
+<!-- Web 终端 -->
+<div class="page" id="pg-term">
+  <div class="card">
+    <h3>💻 Web 终端 <span class="muted" style="font-size:11px;font-weight:400">危险命令已拦截</span></h3>
+    <div class="term" id="termOut">$ 终端就绪，输入命令回车执行…</div>
+    <div class="term-in"><input id="termCmd" placeholder="输入命令，如：df -h" onkeydown="if(event.key=='Enter')runTerm()"><button class="btn" onclick="runTerm()">执行</button></div>
+    <div class="hint" style="margin-top:8px">快捷：<a href="javascript:;" onclick="quickCmd('df -h')">df -h</a> · <a href="javascript:;" onclick="quickCmd('top -bn1 | head -15')">top</a> · <a href="javascript:;" onclick="quickCmd('systemctl status nginx')">nginx状态</a> · <a href="javascript:;" onclick="quickCmd('ss -tlnp | head -20')">端口</a></div>
+  </div>
+</div>
+
+<!-- 数据库 -->
+<div class="page" id="pg-db">
+  <div class="card">
+    <h3>🗄 数据库管理</h3>
+    <div class="hint">已内置本机 MySQL root 密码，直接可用；也可在「设置」里改。</div>
+    <div style="display:flex;gap:7px;margin-top:9px;align-items:center">
+      <select class="f" id="dbOp" style="margin:0"><option value="databases">列出数据库</option><option value="tables">列出数据表</option><option value="query">执行 SQL</option></select>
+      <input class="f" id="dbName" placeholder="库名(查表时填)" style="margin:0">
+    </div>
+    <textarea class="f" id="dbSql" placeholder="SQL 查询语句（执行 SQL 时填写）"></textarea>
+    <button class="btn" onclick="runDb()">▶ 执行</button>
+    <div class="term" id="dbOut" style="margin-top:10px;height:200px">$ 数据库输出…</div>
+  </div>
+</div>
+
+<!-- 站点 -->
+<div class="page" id="pg-site">
+  <div class="card"><h3>🌐 站点列表
+    <button class="btn sm" style="margin-left:auto" onclick="siteCreate()">＋ 新建站点</button>
+    <button class="btn g sm" onclick="loadSites()">🔄</button></h3>
+    <div class="hint" style="margin:-4px 0 10px">站点目录位于 <code>/var/www/sites/站点名</code>。点「设置」配置网站目录、运行目录、伪静态、PHP 与绑定域名。</div>
+    <div id="siteList" class="muted">加载中…</div>
+  </div>
+</div>
+
+<!-- 底部导航 -->
+<div class="nav">
+  <button class="on" data-pg="status" onclick="nav('status')"><span class="ic">📊</span>状态</button>
+  <button data-pg="service" onclick="nav('service')"><span class="ic">⚙</span>服务</button>
+  <button data-pg="file" onclick="nav('file')"><span class="ic">📁</span>文件</button>
+  <button data-pg="term" onclick="nav('term')"><span class="ic">💻</span>终端</button>
+  <button data-pg="db" onclick="nav('db')"><span class="ic">🗄</span>数据库</button>
+  <button data-pg="site" onclick="nav('site')"><span class="ic">🌐</span>站点</button>
+</div>
+
+<!-- 设置 -->
+<div class="mask" id="setMask">
+  <div class="panel">
+    <h3>⚙ 设置</h3>
+    <label class="hint">MySQL 用户名（数据库模块用）</label>
+    <input class="f" id="cfgDbUser" placeholder="root">
+    <label class="hint">MySQL 密码（留空用服务器内置）</label>
+    <input class="f" id="cfgDbPwd" type="password" placeholder="留空自动">
+    <div class="hint" style="margin-top:8px">面板与服务器同源，token 已自动加载，无需配置连接。设置仅保存在本机。</div>
+    <div class="btns"><button class="btn g" onclick="closeAll()">取消</button><button class="btn" onclick="saveSettings()">保存</button></div>
+  </div>
+</div>
+
+<!-- 通用输入弹窗 -->
+<div class="mask" id="inputMask">
+  <div class="panel"><h3 id="inpTitle">输入</h3><input class="f" id="inpVal">
+    <div class="btns"><button class="btn g" onclick="closeAll()">取消</button><button class="btn" id="inpOk">确定</button></div>
+  </div>
+</div>
+
+<!-- 站点设置弹窗 -->
+<div class="mask" id="siteMask">
+  <div class="panel">
+    <h3>⚙ 站点设置 · <span id="scName"></span></h3>
+    <div class="hint">路径均相对 <code>/var/www/sites</code>，留空即用默认值。修改后自动重建 Nginx。</div>
+
+    <label class="hint" style="margin-top:8px">📁 网站目录（站点物理目录名）</label>
+    <input class="f" id="scWebroot" placeholder="默认：站点名">
+
+    <label class="hint">🚀 运行目录（如 ThinkPHP/Laravel 填 public，默认留空）</label>
+    <input class="f" id="scRunpath" placeholder="留空 = 网站目录根">
+
+    <label class="hint">🔀 伪静态规则</label>
+    <select class="f" id="scRewrite" onchange="scRewriteChange()">
+      <option value="default">默认（静态 / 普通 PHP）</option>
+      <option value="thinkphp">ThinkPHP</option>
+      <option value="laravel">Laravel / 前端单页</option>
+      <option value="wordpress">WordPress</option>
+      <option value="discuz">Discuz!</option>
+      <option value="custom">自定义（下方填写规则）</option>
+    </select>
+    <textarea class="f" id="rewriteCustom" placeholder="自定义 rewrite 规则，每行一条，例如：&#10;rewrite ^/article/([0-9]+).html$ /index.php?id=$1 last;" style="display:none;min-height:90px"></textarea>
+
+    <label class="hint" style="margin-top:6px">🐘 PHP 支持</label>
+    <select class="f" id="scPhp"><option value="1">启用 PHP（PHP 8.0）</option><option value="0">关闭（纯静态）</option></select>
+
+    <div class="btns"><button class="btn g" onclick="closeAll()">取消</button><button class="btn" onclick="saveSiteCfg()">💾 保存配置</button></div>
+    <div class="hint" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">🌐 绑定域名</div>
+    <div id="scDomains" style="margin:6px 0"></div>
+    <div style="display:flex;gap:7px"><input class="f" id="scNewDomain" placeholder="如 www.example.com 或 *.example.com" style="flex:1;margin:0"><button class="btn sm" onclick="bindDomain()">绑定</button></div>
+  </div>
+</div>
+
+<!-- 文件编辑全屏 -->
+<div class="editbox" id="editBox">
+  <div class="hd"><div class="t" id="editTitle">编辑</div><button class="btn g sm" onclick="closeAll()">取消</button><button class="btn sm" style="background:#fff;color:var(--bar)" onclick="fSaveEdit()">保存</button></div>
+  <textarea id="editArea" spellcheck="false"></textarea>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* token 由服务器运行时注入（同源，无需手填） */
+var TOKEN='__TOKEN__';
+var CURPG='status', F_PWD='', EDIT_FILE='', F_SEL={};
+var DBUSER=localStorage.getItem('uni_dbuser')||'', DBPWD=localStorage.getItem('uni_dbpwd')||'';
+
+function toast(m,ms){var t=document.getElementById('toast');t.textContent=m;t.className='toast on';clearTimeout(t._t);t._t=setTimeout(function(){t.className='toast'},ms||2000);}
+function closeAll(){['setMask','inputMask','siteMask'].forEach(function(id){document.getElementById(id).classList.remove('on')});document.getElementById('editBox').style.display='none';}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});}
+function fmtSize(n){n=n||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB';}
+function fmtUp(s){var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+'天 ':'')+h+'小时 '+m+'分';}
+function b64ToBytes(b64){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+function bytesToB64(bytes){var s='',c=0x8000;for(var i=0;i<bytes.length;i+=c)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+c));return btoa(s);}
+function utf8Decode(b){if(window.TextDecoder)return new TextDecoder('utf-8').decode(b);var o='',i=0;while(i<b.length){var x=b[i++];if(x<128)o+=String.fromCharCode(x);else if(x<224&&i<b.length)o+=String.fromCharCode(((x&31)<<6)|(b[i++]&63));else if(x<240&&i+1<b.length)o+=String.fromCharCode(((x&15)<<12)|((b[i++]&63)<<6)|(b[i++]&63));}return o;}
+function utf8Encode(t){if(window.TextEncoder)return new TextEncoder().encode(t);var o=[],i=0;while(i<t.length){var cp=t.charCodeAt(i++);if(cp<128)o.push(cp);else if(cp<2048)o.push(192|(cp>>6),128|(cp&63));else o.push(224|(cp>>12),128|((cp>>6)&63),128|(cp&63));}return new Uint8Array(o);}
+
+function api(action,params,post){
+  var url='/__panel/api?action='+encodeURIComponent(action)+'&token='+encodeURIComponent(TOKEN);
+  for(var k in (params||{}))url+='&'+k+'='+encodeURIComponent(params[k]);
+  var opt=post?{method:'POST',body:post,headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}}:{method:'GET'};
+  return fetch(url,opt).then(function(r){return r.json()}).then(function(j){
+    if(!j||j.ok!==true)throw new Error((j&&j.err)||'请求失败');return j;
+  });
+}
+
+/* ============ 导航 ============ */
+function nav(pg){
+  CURPG=pg;
+  var ps=document.querySelectorAll('.page');for(var i=0;i<ps.length;i++)ps[i].classList.remove('on');
+  document.getElementById('pg-'+pg).classList.add('on');
+  var bs=document.querySelectorAll('.nav button');for(var j=0;j<bs.length;j++)bs[j].classList.toggle('on',bs[j].getAttribute('data-pg')===pg);
+  window.scrollTo(0,0);
+  if(pg==='status')loadStatus();else if(pg==='service')loadServices();else if(pg==='file')loadFiles();else if(pg==='site')loadSites();
+}
+
+/* ============ 系统状态 ============ */
+function loadStatus(){
+  api('status').then(function(j){
+    document.getElementById('sCpu').textContent=j.cpu+'%';
+    document.getElementById('bCpu').style.width=j.cpu+'%';
+    document.getElementById('sMem').textContent=j.mem.pct+'%';
+    document.getElementById('bMem').style.width=j.mem.pct+'%';
+    document.getElementById('sDisk').textContent=j.disk.pct+'%';
+    document.getElementById('bDisk').style.width=j.disk.pct+'%';
+    document.getElementById('sLoad').textContent=j.load[0];
+    document.getElementById('bLoad').style.width=Math.min(j.load[0]*25,100)+'%';
+    document.getElementById('srvInfo').innerHTML=
+      '🖥 CPU：'+j.cpus+' 核 · '+j.cpu+'%<br>'+
+      '💾 内存：'+j.mem.used+' / '+j.mem.total+' GB<br>'+
+      '💽 磁盘：'+j.disk.used+' / '+j.disk.total+' GB<br>'+
+      '📶 IP：'+esc(j.ip)+'<br>'+
+      '⬆ 流量：↓'+j.net.rx+' GB / ↑'+j.net.tx+' GB<br>'+
+      '⏱ 运行：'+fmtUp(j.uptime)+'<br>'+
+      '🕐 服务器时间：'+esc(j.time);
+  }).catch(function(e){toast('状态加载失败：'+e.message)});
+}
+
+/* ============ 服务 ============ */
+function loadServices(){
+  api('services').then(function(j){
+    var html='';
+    j.services.forEach(function(s){
+      html+='<div class="rowitem"><span class="dot '+(s.active?'on':'off')+'"></span>'+
+        '<span class="nm">'+esc(s.name)+'</span>'+
+        '<span class="tag">'+(s.active?'运行中':'已停止')+'</span>'+
+        (s.active
+          ? '<button class="mini" onclick="svcAct(\''+s.name+'\',\'restart\')">重启</button><button class="mini" onclick="svcAct(\''+s.name+'\',\'stop\')">停止</button>'
+          : '<button class="mini" onclick="svcAct(\''+s.name+'\',\'start\')">启动</button>')+
+        '</div>';
+    });
+    document.getElementById('svcList').innerHTML=html;
+  }).catch(function(e){toast('服务加载失败：'+e.message)});
+}
+function svcAct(name,op){
+  if(!confirm('确定'+({start:'启动',stop:'停止',restart:'重启'}[op])+'服务 '+name+' ?'))return;
+  toast('正在'+op+' '+name+'…');
+  api('service',{name:name,op:op},'name='+encodeURIComponent(name)+'&op='+encodeURIComponent(op)).then(function(j){
+    toast(name+' '+op+' 完成',3000);loadServices();
+  }).catch(function(e){toast('操作失败：'+e.message)});
+}
+
+/* ============ 文件管理 ============ */
+function fFull(n){var p=n||'';return p?p.replace(/\/$/,'')+'/':''}
+function fPath(enc){return fFull(F_PWD)+decodeURIComponent(enc)}
+function loadFiles(){
+  var box=document.getElementById('fList');box.innerHTML='<div class="muted" style="padding:20px;text-align:center">加载中…</div>';
+  api('files',{path:F_PWD}).then(function(j){
+    renderCrumbs();
+    var dirs=j.files.filter(function(f){return f.type==='dir'}).sort(function(a,b){return a.name.localeCompare(b.name)});
+    var files=j.files.filter(function(f){return f.type==='file'}).sort(function(a,b){return a.name.localeCompare(b.name)});
+    box.innerHTML='';
+    dirs.concat(files).forEach(function(f){box.appendChild(fRow(f))});
+    if(!j.files.length)box.innerHTML='<div class="muted" style="padding:30px;text-align:center">📂 空目录</div>';
+  }).catch(function(e){box.innerHTML='<div style="color:var(--danger);padding:20px;text-align:center">加载失败：'+esc(e.message)+'</div>'});
+}
+function renderCrumbs(){
+  var c=document.getElementById('crumbs'),segs=F_PWD?F_PWD.split('/'):[],acc='';
+  var h='<a href="javascript:;" onclick="F_PWD=\'\';loadFiles()">🏠 站点根目录</a>';
+  segs.forEach(function(s){acc=acc?acc+'/'+s:s;h+=' / <a href="javascript:;" onclick="F_PWD=\''+acc+'\';loadFiles()">'+esc(s)+'</a>'});
+  c.innerHTML=h;
+}
+function fRow(f){
+  var isDir=f.type==='dir',enc=encodeURIComponent(f.name);
+  var d=document.createElement('div');d.className='frow';
+  var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!F_SEL[f.name];cb._name=f.name;cb.style.cssText='width:18px;height:18px;accent-color:var(--accent)';cb.onchange=function(){F_SEL[f.name]=cb.checked};
+  d.appendChild(cb);
+  var info=document.createElement('div');info.className='fn';
+  info.innerHTML=(isDir?'📁 ':'📄 ')+esc(f.name)+'<div class="fm">'+(isDir?'文件夹':fmtSize(f.size))+' · '+esc(f.mtime)+'</div>';
+  info.onclick=function(){if(isDir){F_PWD=fFull(F_PWD)+f.name;loadFiles();}else fPreview(enc)};
+  d.appendChild(info);
+  var ops=document.createElement('div');ops.className='ops';
+  if(!isDir){
+    ops.appendChild(mb('⬇',"fDownload('"+enc+"')"));
+    if(isText(f.name))ops.appendChild(mb('✎',"fEdit('"+enc+"')"));
+    if(/\.zip$/i.test(f.name))ops.appendChild(mb('📦',"fUnzip('"+enc+"')"));
+  }
+  ops.appendChild(mb('⧉',"fCopy('"+enc+"')"));
+  ops.appendChild(mb('✏',"fRename('"+enc+"')"));
+  ops.appendChild(mb('🗑',"fDel('"+enc+"')"));
+  d.appendChild(ops);return d;
+}
+function mb(txt,onclick){var b=document.createElement('button');b.className='mini';b.textContent=txt;b.setAttribute('onclick',onclick);return b;}
+function isText(n){return /\.(txt|md|php|html?|js|css|json|xml|py|java|sh|log|csv|yml|yaml|ini|conf)$/i.test(n);}
+function fGoUp(){if(!F_PWD){toast('已在根目录');return}var p=F_PWD.split('/');p.pop();F_PWD=p.join('/');loadFiles();}
+function fDownload(enc){var n=decodeURIComponent(enc);var url='/__panel/api?action=download&token='+encodeURIComponent(TOKEN)+'&path='+encodeURIComponent(fPath(enc));var a=document.createElement('a');a.href=url;a.download=n;document.body.appendChild(a);a.click();document.body.removeChild(a);toast('已开始下载 '+n);}
+function fPreview(enc){var n=decodeURIComponent(enc);if(/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n)){api('read',{path:fPath(enc)}).then(function(j){var b=new Blob([b64ToBytes(j.b64)]);window.open(URL.createObjectURL(b))}).catch(function(e){toast('预览失败')})}else fEdit(enc);}
+function fEdit(enc){
+  var n=decodeURIComponent(enc);
+  api('read',{path:fPath(enc)}).then(function(j){EDIT_FILE=fPath(enc);document.getElementById('editTitle').textContent='编辑：'+n;document.getElementById('editArea').value=utf8Decode(b64ToBytes(j.b64));document.getElementById('editBox').style.display='flex';}).catch(function(e){toast('读取失败：'+e.message)});
+}
+function fSaveEdit(){
+  var data=bytesToB64(utf8Encode(document.getElementById('editArea').value));
+  api('write',{path:EDIT_FILE},'path='+encodeURIComponent(EDIT_FILE)+'&data='+encodeURIComponent(data)).then(function(){closeAll();toast('保存成功');loadFiles()}).catch(function(e){toast('保存失败：'+e.message)});
+}
+function fDel(enc){var n=decodeURIComponent(enc);if(!confirm('确定删除 '+n+' ?'))return;api('delete',{path:fPath(enc)},'path='+encodeURIComponent(fPath(enc))).then(function(){toast('已删除');loadFiles()}).catch(function(e){toast('删除失败：'+e.message)});}
+function fMkdir(){showInput('新建文件夹','',function(v){if(!v)return;var p=fFull(F_PWD)+v;api('mkdir',{path:p},'path='+encodeURIComponent(p)).then(function(){toast('已创建');loadFiles()}).catch(function(e){toast('失败：'+e.message)})})}
+function fSelAll(){var cbs=document.querySelectorAll('#fList input[type=checkbox]'),all=cbs.length&&Array.prototype.every.call(cbs,function(c){return c.checked});Array.prototype.forEach.call(cbs,function(c){c.checked=!all;F_SEL[c._name]=c.checked})}
+function fUploadFiles(files){
+  var arr=Array.prototype.slice.call(files),i=0;
+  function next(){if(i>=arr.length){document.getElementById('fUpload').value='';loadFiles();return}var f=arr[i++];toast('上传 '+f.name+' ('+i+'/'+arr.length+')');var r=new FileReader();r.onload=function(ev){var data=ev.target.result.split(',')[1];var p=fFull(F_PWD)+f.name;api('write',{path:p},'path='+encodeURIComponent(p)+'&data='+encodeURIComponent(data)).then(function(){toast('已上传');next()}).catch(function(e){toast('失败：'+e.message);next()})};r.readAsDataURL(f)}
+  next();
+}
+function fZip(){var names=Object.keys(F_SEL).filter(function(k){return F_SEL[k]});if(!names.length){toast('先勾选文件');return}showInput('压缩包名（保存在当前目录）',(names.length===1?names[0]:'打包')+'.zip',function(v){if(!v)return;if(/\.zip$/i.test(v))v+='.zip';var paths=names.map(function(n){return fFull(F_PWD)+n});var to=fFull(F_PWD)+v;api('zip',{paths:JSON.stringify(paths),to:to},'paths='+encodeURIComponent(JSON.stringify(paths))+'&to='+encodeURIComponent(to)).then(function(){F_SEL={};toast('压缩完成');loadFiles()}).catch(function(e){toast('压缩失败：'+e.message)})})}
+function fUnzip(enc){var n=decodeURIComponent(enc);if(!confirm('解压 '+n+' 到当前目录？'))return;api('unzip',{path:fPath(enc),to:F_PWD},'path='+encodeURIComponent(fPath(enc))+'&to='+encodeURIComponent(F_PWD)).then(function(j){toast('解压完成 '+j.extracted+' 项');loadFiles()}).catch(function(e){toast('失败：'+e.message)})}
+var F_CLIP=JSON.parse(localStorage.getItem('uni_clip')||'null');
+function fClipPaths(){if(!F_CLIP)return[];if(Array.isArray(F_CLIP.paths))return F_CLIP.paths;if(F_CLIP.path)return[F_CLIP.path];return[]}
+function fRenderClip(){var ps=fClipPaths(),bar=document.getElementById('fClip'),pb=document.getElementById('fPasteBtn');if(ps.length){bar.style.display='flex';document.getElementById('fClipTxt').textContent='📋 剪贴板：'+(ps.length===1?ps[0]:ps.length+' 项');pb.style.display='inline-block'}else{bar.style.display='none';pb.style.display='none'}}
+function fCopy(enc){var sel=Object.keys(F_SEL).filter(function(k){return F_SEL[k]});var paths=sel.length?sel.map(function(n){return fFull(F_PWD)+n}):[fPath(enc)];F_CLIP={paths:paths};localStorage.setItem('uni_clip',JSON.stringify(F_CLIP));fRenderClip();toast('已复制 '+paths.length+' 项')}
+function fCopySel(){var sel=Object.keys(F_SEL).filter(function(k){return F_SEL[k]});if(!sel.length){toast('先勾选文件');return}var paths=sel.map(function(n){return fFull(F_PWD)+n});F_CLIP={paths:paths};localStorage.setItem('uni_clip',JSON.stringify(F_CLIP));fRenderClip();toast('已复制选中 '+paths.length+' 项')}
+function fClearClip(){F_CLIP=null;localStorage.removeItem('uni_clip');fRenderClip()}
+function fPaste(){var ps=fClipPaths();if(!ps.length){toast('剪贴板为空');return}var i=0,ok=0;function next(){if(i>=ps.length){toast('粘贴完成 '+ok+' 项');fClearClip();loadFiles();return}var src=ps[i++],base=src.split('/').pop(),dst=fFull(F_PWD)+base;if(dst===src||dst.indexOf(src+'/')===0){next();return}api('copy',{from:src,to:dst},'from='+encodeURIComponent(src)+'&to='+encodeURIComponent(dst)).then(function(){ok++;next()}).catch(function(){next()})}toast('粘贴中…');next()}
+function fRename(enc){var n=decodeURIComponent(enc);showInput('新名称（可带子目录）',n,function(v){if(!v)return;var to=fFull(F_PWD)+v;api('move',{from:fPath(enc),to:to},'from='+encodeURIComponent(fPath(enc))+'&to='+encodeURIComponent(to)).then(function(){toast('已重命名');loadFiles()}).catch(function(e){toast('失败：'+e.message)})})}
+
+/* ============ 终端 ============ */
+function tOut(s){var t=document.getElementById('termOut');t.textContent+=s+'\n';t.scrollTop=t.scrollHeight;}
+function runTerm(){
+  var inp=document.getElementById('termCmd'),cmd=inp.value.trim();if(!cmd)return;
+  tOut('$ '+cmd);inp.value='';
+  api('terminal',{cmd:cmd},'cmd='+encodeURIComponent(cmd)).then(function(j){tOut(j.output||'(无输出)')}).catch(function(e){tOut('[错误] '+e.message)});
+}
+function quickCmd(c){document.getElementById('termCmd').value=c;runTerm();}
+
+/* ============ 数据库 ============ */
+function runDb(){
+  var op=document.getElementById('dbOp').value,sql=document.getElementById('dbSql').value.trim(),db=document.getElementById('dbName').value.trim();
+  if(op==='query'&&!sql){toast('请输入 SQL');return}
+  var out=document.getElementById('dbOut');out.textContent='$ 执行中…';
+  var params={op:op,sql:sql||'show databases;',user:DBUSER,pwd:DBPWD,database:db};
+  api('db',params,'op='+encodeURIComponent(op)+'&sql='+encodeURIComponent(params.sql)+'&user='+encodeURIComponent(DBUSER)+'&pwd='+encodeURIComponent(DBPWD)+'&database='+encodeURIComponent(db)).then(function(j){out.textContent=j.output||'(无输出)'}).catch(function(e){out.textContent='[错误] '+e.message});
+}
+
+/* ============ 站点 ============ */
+var DOMAINS=[];
+function loadSites(){
+  api('sites').then(function(j){
+    api('domains').then(function(dj){
+      DOMAINS=dj.domains||[];
+      var h='';
+      j.sites.forEach(function(s){
+        var doms=DOMAINS.filter(function(x){return x.site===s.name}).map(function(x){return x.domain});
+        var meta=(s.php?'PHP':'静态')+' · 伪静态:'+s.rewrite+(s.runpath?' · 运行目录/'+s.runpath:'');
+        h+='<div class="rowitem" style="flex-wrap:wrap"><span class="nm">🌐 '+esc(s.name)+
+           '<div class="fm">'+esc(meta)+'</div>'+
+           (doms.length?'<div class="fm" style="color:var(--accent)">🔗 '+doms.map(esc).join('、')+'</div>':'')+
+           '</span><button class="mini" onclick="siteFiles(\''+esc(s.name)+'\')">📁 文件</button>'+
+           '<button class="mini" onclick="openSiteCfg(\''+esc(s.name)+'\')">⚙ 设置</button></div>';
+      });
+      document.getElementById('siteList').innerHTML=h||'<div class="muted">无站点</div>';
+    }).catch(function(e){document.getElementById('siteList').innerHTML=h||'<div class="muted">无站点</div>'});
+  }).catch(function(e){toast('站点加载失败：'+e.message)});
+}
+function siteFiles(name){F_PWD=name;nav('file');loadFiles();}
+function siteCreate(){showInput('新建站点名（字母数字，如 blog）','',function(v){
+  if(!v)return; if(!/^[A-Za-z0-9_.-]{1,100}$/.test(v)){toast('站点名不合法');return}
+  api('site_create',{name:v},'name='+encodeURIComponent(v)).then(function(j){toast('站点 '+v+' 已创建');loadSites()}).catch(function(e){toast('创建失败：'+e.message)});
+})}
+function scRewriteChange(){document.getElementById('rewriteCustom').style.display=document.getElementById('scRewrite').value==='custom'?'block':'none'}
+function openSiteCfg(name){
+  SC_SITE=name;
+  api('siteconf',{name:name}).then(function(j){
+    var c=j.cfg;
+    document.getElementById('scName').textContent=name;
+    document.getElementById('scWebroot').value=c.webroot||'';
+    document.getElementById('scRunpath').value=c.runpath||'';
+    document.getElementById('scRewrite').value=c.rewrite||'default';
+    document.getElementById('rewriteCustom').value=c.rewrite_custom||'';
+    document.getElementById('scPhp').value=c.php?'1':'0';
+    scRewriteChange();
+    renderScDomains();
+    document.getElementById('siteMask').classList.add('on');
+  }).catch(function(e){toast('读取配置失败：'+e.message)});
+}
+var SC_SITE='';
+function renderScDomains(){
+  var mine=DOMAINS.filter(function(x){return x.site===SC_SITE});
+  var h=mine.length?'':'<div class="hint">尚未绑定域名</div>';
+  mine.forEach(function(x){h+='<div class="frow"><span class="fn">🔗 '+esc(x.domain)+'</span><button class="mini" onclick="window.open(\''+esc(x.url)+'\')">访问</button><button class="mini" onclick="unbindDomain(\''+esc(x.domain)+'\')">解绑</button></div>'});
+  document.getElementById('scDomains').innerHTML=h;
+}
+function saveSiteCfg(){
+  var wr=document.getElementById('scWebroot').value.trim();
+  var rp=document.getElementById('scRunpath').value.trim();
+  var rw=document.getElementById('scRewrite').value;
+  var rc=document.getElementById('rewriteCustom').value;
+  var php=document.getElementById('scPhp').value;
+  toast('正在重建 Nginx 配置…');
+  var body='name='+encodeURIComponent(SC_SITE)+'&webroot='+encodeURIComponent(wr)+'&runpath='+encodeURIComponent(rp)+
+    '&rewrite='+encodeURIComponent(rw)+'&rewrite_custom='+encodeURIComponent(rc)+'&php='+encodeURIComponent(php);
+  api('siteconf_save',{},body).then(function(){closeAll();toast('配置已保存，Nginx 已重载');loadSites()}).catch(function(e){toast('保存失败：'+e.message)});
+}
+function bindDomain(){
+  var d=document.getElementById('scNewDomain').value.trim(); if(!d){toast('请输入域名');return}
+  api('domain_bind',{domain:d,site:SC_SITE},'domain='+encodeURIComponent(d)+'&site='+encodeURIComponent(SC_SITE)).then(function(j){
+    document.getElementById('scNewDomain').value='';toast('域名 '+j.domain+' 已绑定');loadSites();
+    api('domains').then(function(dj){DOMAINS=dj.domains||[];renderScDomains()});
+  }).catch(function(e){toast('绑定失败：'+e.message)});
+}
+function unbindDomain(d){
+  if(!confirm('解绑域名 '+d+' ?'))return;
+  api('domain_unbind',{domain:d},'domain='+encodeURIComponent(d)).then(function(){toast('已解绑');loadSites();
+    api('domains').then(function(dj){DOMAINS=dj.domains||[];renderScDomains()});
+  }).catch(function(e){toast('解绑失败：'+e.message)});
+}
+
+/* ============ 设置 / 弹窗 ============ */
+function openSettings(){document.getElementById('cfgDbUser').value=DBUSER;document.getElementById('cfgDbPwd').value=DBPWD;document.getElementById('setMask').classList.add('on')}
+function saveSettings(){
+  DBUSER=document.getElementById('cfgDbUser').value.trim();DBPWD=document.getElementById('cfgDbPwd').value.trim();
+  localStorage.setItem('uni_dbuser',DBUSER);localStorage.setItem('uni_dbpwd',DBPWD);
+  closeAll();toast('已保存');
+}
+function showInput(title,val,cb){document.getElementById('inpTitle').textContent=title;document.getElementById('inpVal').value=val||'';document.getElementById('inputMask').classList.add('on');document.getElementById('inpOk').onclick=function(){closeAll();cb(document.getElementById('inpVal').value.trim())}}
+
+/* ============ Android 返回键 ============ */
+function onAndroidBack(){
+  if(document.getElementById('editBox').style.display==='flex'){closeAll();return true}
+  var masks=document.querySelectorAll('.mask.on');if(masks.length){closeAll();return true}
+  if(CURPG!=='status'){nav('status');return true}
+  if(F_PWD){fGoUp();return true}
+  return false;
+}
+window.onAndroidBack=onAndroidBack;
+
+/* ============ 启动 ============ */
+fRenderClip();
+loadStatus();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# 运行时敏感配置（含 token / 数据库密码）
+config.json
+db.conf
+sites_conf.json
+domains.json
+server_db_pass.txt
+
+# 签名私钥
+*.jks
+*.key
+
+# 构建中间产物
+android/build/
+android/out/
+__pycache__/
+*.pyc

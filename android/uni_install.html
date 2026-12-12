@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>通用服务器面板 · 安装</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0f172a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;padding:20px}
+.wrap{max-width:560px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#94a3b8;font-size:13px;margin-bottom:20px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:18px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;color:#93c5fd}
+.btn{display:block;width:100%;text-align:center;background:#2563eb;color:#fff;text-decoration:none;border-radius:11px;padding:14px;font-size:16px;font-weight:700;margin:6px 0}
+.btn.g{background:#334155}
+code{background:#0b1220;color:#4ade80;padding:2px 7px;border-radius:5px;font-size:12px;word-break:break-all}
+a{color:#60a5fa}
+ol,ul{padding-left:20px;margin:8px 0}li{margin:5px 0}
+.tip{background:#422006;border:1px solid #92400e;color:#fde68a;border-radius:10px;padding:11px;font-size:13px}
+.hl{color:#fbbf24}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🖥 通用服务器面板</h1>
+  <div class="sub">一部手机，管理你所有的云服务器</div>
+
+  <div class="card">
+    <h2>📥 下载安装</h2>
+    <a class="btn" href="uni_panel.apk">下载 APK（通用版）</a>
+    <a class="btn g" href="http://103.250.173.165:9900/__panel/">打开网页版面板</a>
+    <div class="tip" style="margin-top:10px">安装时若提示风险，请选择「继续安装」；首次打开需允许「安装未知应用」权限（用于面板内下载文件后自动打开）。</div>
+  </div>
+
+  <div class="card">
+    <h2>🔗 第一次打开</h2>
+    <ol>
+      <li>打开 App 会弹出「连接服务器」输入框，已预填默认服务器 <code>http://103.250.173.165:9900</code></li>
+      <li>直接点「连接」即可管理这台服务器；token 由面板自动加载，无需手动填写</li>
+      <li>想管理别的服务器，填入那台服务器的 IP/域名即可（需先用一键脚本部署）</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>⚙️ 更换服务器</h2>
+    <p>面板右上角有蓝色「<span class="hl">⇄ 换服务器</span>」按钮，点它随时切换到任意一台服务器地址，配置会保存在本机。</p>
+  </div>
+
+  <div class="card">
+    <h2>✨ 功能</h2>
+    <ul>
+      <li><b>系统监控</b>：CPU / 内存 / 磁盘 / 负载 / IP / 流量</li>
+      <li><b>站点管理</b>：可视化新建 / 删除站点，托管静态与 PHP 网站</li>
+      <li><b>文件管理</b>：编辑 / 上传 / 下载 / 压缩 / 复制 / 重命名</li>
+      <li><b>Web 终端</b>：执行命令，危险命令自动拦截</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>🚀 一键部署到新服务器</h2>
+    <p>任意 CentOS / Ubuntu / Debian 空服务器（有公网），把部署包里的 <code>install_server.sh</code> 和 <code>uniserver.py</code> 放同目录，执行：</p>
+    <p><code>bash install_server.sh</code></p>
+    <p>一条命令装齐面板 + nginx + PHP + MySQL + Redis，重复执行不会重置 token 和密码。</p>
+  </div>
+
+  <div class="sub" style="text-align:center;margin-top:18px">通用服务器面板 · 手机端</div>
+</div>
+</body>
+</html>
